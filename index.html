@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Sound Localization Dataset Recorder - Raw Stereo Recording for DOA Prediction">
+  <title>Sound Localization Dataset Recorder</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <div class="header-content">
+        <h1 class="app-title">🎤 Sound Localization Dataset Recorder</h1>
+        <p class="app-subtitle">Raw stereo recording for Direction of Arrival (DOA) prediction</p>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Recording Controls Section -->
+      <section class="recording-controls">
+        <h2>Recording Configuration</h2>
+        
+        <div class="control-group">
+          <label for="direction-select" class="form-label">Direction</label>
+          <select id="direction-select" class="form-control">
+            <option value="0">0° (Front)</option>
+            <option value="30">30°</option>
+            <option value="45">45°</option>
+            <option value="60">60°</option>
+            <option value="90">90° (Right)</option>
+            <option value="120">120°</option>
+            <option value="135">135°</option>
+            <option value="150">150°</option>
+            <option value="180">180° (Back)</option>
+            <option value="210">210°</option>
+            <option value="225">225°</option>
+            <option value="240">240°</option>
+            <option value="270">270° (Left)</option>
+            <option value="300">300°</option>
+            <option value="315">315°</option>
+            <option value="330">330°</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="distance-select" class="form-label">Distance</label>
+          <select id="distance-select" class="form-control">
+            <option value="1">1 ft</option>
+            <option value="2">2 ft</option>
+            <option value="3">3 ft</option>
+            <option value="4">4 ft</option>
+            <option value="5">5 ft</option>
+            <option value="6">6 ft</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="duration-select" class="form-label">Duration</label>
+          <select id="duration-select" class="form-control">
+            <option value="2">2 seconds</option>
+            <option value="3">3 seconds</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label for="recording-mode" class="form-label">Recording Mode</label>
+          <div class="mode-selector">
+            <label class="radio-label">
+              <input type="radio" name="recording-mode" value="manual" checked>
+              Manual Recording
+            </label>
+            <label class="radio-label">
+              <input type="radio" name="recording-mode" value="automated">
+              Automated Session
+            </label>
+          </div>
+        </div>
+
+        <!-- Automated Session Config -->
+        <div id="automated-config" class="control-group hidden">
+          <label for="target-recordings" class="form-label">Target Recordings</label>
+          <input type="number" id="target-recordings" class="form-control" value="100" min="1" max="10000">
+          
+          <label for="recording-interval" class="form-label">Recording Interval (seconds)</label>
+          <input type="number" id="recording-interval" class="form-control" value="2" min="1" max="10">
+        </div>
+      </section>
+
+      <!-- Recording Controls -->
+      <section class="recording-section">
+        <h2>Recording Controls</h2>
+        
+        <div class="button-group">
+          <button id="record-button" class="btn btn--primary btn--lg" disabled>
+            <span id="record-button-text">🎤 Record</span>
+          </button>
+          <button id="stop-button" class="btn btn--secondary hidden" disabled>
+            ⏹️ Stop
+          </button>
+        </div>
+
+        <div class="status-display">
+          <p id="status-message" class="status-message">Ready to record</p>
+          <p id="countdown-timer" class="countdown-timer hidden">00:00</p>
+        </div>
+
+        <!-- Microphone Status -->
+        <div class="status-indicator">
+          <span class="mic-indicator"></span>
+          <span id="mic-status-text" class="status-text">Requesting microphone access...</span>
+        </div>
+
+        <!-- Buzzer Status -->
+        <div class="buzzer-status">
+          <input type="checkbox" id="buzzer-enabled" class="checkbox" checked>
+          <label for="buzzer-enabled">🔊 Enable Buzzer (plays before recording, not recorded)</label>
+        </div>
+      </section>
+
+      <!-- Automated Session Controls -->
+      <section id="automated-controls" class="automated-controls hidden">
+        <h2>Automated Session</h2>
+        
+        <div class="button-group">
+          <button id="start-automated" class="btn btn--primary">▶️ Start Automated</button>
+          <button id="pause-automated" class="btn btn--secondary hidden">⏸️ Pause</button>
+          <button id="resume-automated" class="btn btn--secondary hidden">▶️ Resume</button>
+          <button id="stop-automated" class="btn btn--outline hidden">⏹️ Stop Session</button>
+        </div>
+
+        <div class="session-info">
+          <p>Progress: <span id="automated-progress">0/0</span></p>
+          <p>Current: <span id="automated-current">Waiting...</span></p>
+        </div>
+      </section>
+
+      <!-- Recordings List Section -->
+      <section class="recordings-section">
+        <div class="section-header">
+          <h2>Recordings (<span id="file-count">0</span>)</h2>
+          <div class="header-actions">
+            <button id="download-all-button" class="btn btn--secondary btn--sm" disabled>
+              💾 Download All
+            </button>
+            <button id="clear-all-button" class="btn btn--outline btn--sm" disabled>
+              🗑️ Clear All
+            </button>
+          </div>
+        </div>
+
+        <!-- Download Progress -->
+        <div id="download-progress-section" class="progress-section hidden">
+          <p>Downloading Recordings...</p>
+          <div class="progress-bar">
+            <div id="download-progress-bar" class="progress-fill"></div>
+          </div>
+          <p id="download-status" class="status-text">0/0 files</p>
+        </div>
+
+        <!-- Recordings List -->
+        <div id="recordings-list" class="recordings-list">
+          <div class="empty-state">
+            <p>📄 No recordings yet. Start recording to see your files here.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Statistics Section -->
+      <section class="stats-section">
+        <h2>Session Statistics</h2>
+        
+        <div class="stats-grid">
+          <div class="stat-card">
+            <h3>Total Recordings</h3>
+            <p id="stat-total" class="stat-value">0</p>
+          </div>
+          <div class="stat-card">
+            <h3>Total Size</h3>
+            <p id="stat-size" class="stat-value">0 MB</p>
+          </div>
+          <div class="stat-card">
+            <h3>Combinations Covered</h3>
+            <p id="stat-combinations" class="stat-value">0/96</p>
+          </div>
+          <div class="stat-card">
+            <h3>Recording Status</h3>
+            <p id="stat-status" class="stat-value">Offline</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Setup Instructions -->
+      <section class="setup-instructions">
+        <button id="toggle-setup" class="btn btn--outline">📖 Show Setup Guide</button>
+        
+        <div id="setup-content" class="setup-content hidden">
+          <h3>About This App</h3>
+          <p>This app records raw stereo audio from your microphone array for Direction of Arrival (DOA) prediction model training.</p>
+          
+          <h4>How It Works</h4>
+          <ol>
+            <li>Select direction (0-330°) and distance (1-6 ft)</li>
+            <li>Click Record</li>
+            <li>Hear buzzer (1000Hz for 0.4s) - plays BEFORE recording</li>
+            <li>Place sound source at selected position</li>
+            <li>Recording continues for 2-3 seconds</li>
+            <li>Raw stereo file saved (no processing, no buzzer in file)</li>
+          </ol>
+
+          <h4>Key Features</h4>
+          <ul>
+            <li>✅ Pure stereo recording (no mono conversion)</li>
+            <li>✅ Zero processing applied</li>
+            <li>✅ Natural spatial cues (from mic geometry)</li>
+            <li>✅ Buzzer plays before recording (not recorded)</li>
+            <li>✅ Works offline with IndexedDB</li>
+            <li>✅ Direct file downloads</li>
+            <li>✅ Automated session support</li>
+            <li>✅ Progressive Web App (installable)</li>
+          </ul>
+
+          <h4>Microphone Requirements</h4>
+          <ul>
+            <li>Stereo microphone array preferred</li>
+            <li>30cm mic separation (standard)</li>
+            <li>Compatible with any stereo recorder</li>
+            <li>Falls back to mono if stereo unavailable</li>
+          </ul>
+
+          <h4>For DOA Algorithm</h4>
+          <p>Download raw WAV files and use them to train your Direction of Arrival prediction model. Each file contains:</p>
+          <ul>
+            <li>Pure stereo audio (2 channels)</li>
+            <li>Only your audio (buzzer NOT recorded)</li>
+            <li>Natural ITD/ILD from physics</li>
+            <li>Ground truth metadata</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Audio Playback Element (Hidden) -->
+    <audio id="playback-audio" style="display: none;"></audio>
+  </div>
+
+  <!-- Scripts -->
+  <script src="https://cdn.jsdelivr.net/npm/idb@7/build/umd.js"></script>
+  <script src="buzzer_generator.js"></script>
+  <script src="download_manager.js"></script>
+  <script src="session_manager.js"></script>
+  <script src="app.js"></script>
+
+  <!-- Service Worker Registration -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js').catch(err => {
+        console.warn('Service Worker registration failed:', err);
+      });
+    }
+  </script>
+</body>
+</html>
